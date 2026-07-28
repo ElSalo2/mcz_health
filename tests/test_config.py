@@ -63,6 +63,27 @@ def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.admin_contact_phone_normalized is None
     assert settings.log_level == "INFO"
     assert settings.database_url == "sqlite+aiosqlite:///./data/catalog_monitor.db"
+    assert settings.site_probe_interval_seconds == 120
+    assert "https://mczgold.ru/" in settings.site_probe_url_list
+    assert "https://mczgold.ru/catalog/" in settings.site_probe_url_list
+
+
+def test_site_probe_urls_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key, value in _base_env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv(
+        "SITE_PROBE_URLS",
+        " https://mczgold.ru/ , https://mczgold.ru/ , https://mczgold.ru/catalog/ ",
+    )
+    monkeypatch.setenv("SITE_PROBE_INTERVAL_SECONDS", "60")
+
+    settings = Settings()
+
+    assert settings.site_probe_url_list == [
+        "https://mczgold.ru/",
+        "https://mczgold.ru/catalog/",
+    ]
+    assert settings.site_probe_interval_seconds == 60
 
 
 def test_access_request_bypass_telegram_ids(monkeypatch: pytest.MonkeyPatch) -> None:

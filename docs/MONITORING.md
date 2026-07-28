@@ -115,13 +115,25 @@ HTTP-проверки URL выполняются **строго последов
 
 `XML_UNAVAILABLE`, `XML_ERROR`, `PRODUCT_PAGE_UNAVAILABLE`, `PRODUCT_IMAGE_UNAVAILABLE`, `STORE_IMAGE_UNAVAILABLE`, …
 
-HTTP-алерты по страницам и изображениям отправляются **сразу** при проверке URL, не дожидаясь конца цикла (3+ часа). Повторно не шлются, если та же проблема уже была в `active_errors`.
+HTTP-алерты по страницам и изображениям отправляются **сразу** при проверке URL, не дожидаясь конца цикла (3+ часа). Повторно не шлются, если та же проблема уже была в `active_errors` с `notified=true`.
 
-### CRITICAL → Telegram (в конце цикла)
+### CRITICAL → Telegram (быстрый сторож сайта, каждые ~2 мин)
+
+`SITE_UNAVAILABLE`
+
+Параллельно обходу фида сервис `SiteAvailabilityProbe` делает **GET** по списку URL из `SITE_PROBE_URLS` (главная, каталог, одна карточка товара) с интервалом `SITE_PROBE_INTERVAL_SECONDS` (по умолчанию 120 с).
+
+Алерт при **4xx/5xx** (кроме JS-challenge QRATOR) или **таймауте/обрыве**. Нужен, чтобы ловить падение сайта за минуты, а не через часы полного обхода. Повторно не спамит, пока ошибка активна; при восстановлении URL снимается из `active_errors` (уведомление «устранено» не шлётся).
+
+### CRITICAL → Telegram (сразу после проверки соответствующего фида)
 
 `PRODUCT_MISSING_PICTURE`, `STORE_MISSING_PHOTO`, `PRODUCT_MISSING_CATEGORY`, `PRODUCT_INVALID_CATEGORY`, `PRODUCT_MISSING_NAME`, `PRODUCT_MISSING_PRICE`, `PRODUCT_INVALID_PRICE`, `CATEGORY_INVALID_PARENT`, `DUPLICATE_IDS`
 
-HTTP-алерты — только при ответе **4xx/5xx**.
+Полевые критичные проблемы магазинов (например `STORE_MISSING_PHOTO`) уходят **сразу после проверки фида магазинов**, не дожидаясь 3+ часов товарного HTTP-обхода.
+
+Если отправка сорвалась (`notified=false`), алерт **досылается** при следующей проверке этого фида.
+
+HTTP-алерты полного обхода — только при ответе **4xx/5xx**.
 
 ### WARNING → Telegram
 
@@ -154,6 +166,7 @@ HTTP-алерты — только при ответе **4xx/5xx**.
 | Модуль | Назначение |
 |--------|------------|
 | `ContinuousMonitoringService` | Бесконечный фоновый цикл |
+| `SiteAvailabilityProbe` | Быстрый GET ключевых страниц сайта (~2 мин) |
 | `CheckOrchestrator` | 3-этапная проверка каждого фида |
 | `ResourceChecker` | Последовательная HTTP-проверка URL с троттлингом |
 | `UrlThrottlePlanner` | Расчёт интервала между HTTP-запросами |

@@ -108,6 +108,21 @@ class Settings(BaseSettings):
         ),
     )
 
+    # --- Быстрый сторож доступности сайта ---
+    site_probe_urls: str = Field(
+        default=(
+            "https://mczgold.ru/,"
+            "https://mczgold.ru/catalog/,"
+            "https://mczgold.ru/catalog/ring_385532.html"
+        ),
+        description="URL для быстрой проверки доступности сайта (через запятую).",
+    )
+    site_probe_interval_seconds: int = Field(
+        default=120,
+        ge=30,
+        description="Интервал быстрой проверки доступности сайта (секунды).",
+    )
+
     # --- Логирование ---
     log_level: str = Field(default="INFO")
 
@@ -273,6 +288,19 @@ class Settings(BaseSettings):
     def product_feed_url_str(self) -> str:
         """URL фида товаров в виде строки."""
         return str(self.product_feed_url)
+
+    @property
+    def site_probe_url_list(self) -> list[str]:
+        """Список URL быстрой проверки доступности сайта."""
+        urls: list[str] = []
+        seen: set[str] = set()
+        for part in self.site_probe_urls.split(","):
+            url = part.strip()
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            urls.append(url)
+        return urls
 
     @property
     def logging_level(self) -> int:

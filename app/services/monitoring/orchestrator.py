@@ -157,23 +157,20 @@ class CheckOrchestrator:
                 results: list[CheckResult] = []
                 for feed_type in FEED_CHECK_ORDER:
                     self._raise_if_aborted()
-                    results.append(
-                        await self._finalize_feed(
-                            prepared[feed_type],
-                            triggered_by=triggered_by,
-                            http_slot_seconds=http_slot_seconds,
-                            cycle_http_url_count=cycle_http_url_count,
-                        )
+                    result = await self._finalize_feed(
+                        prepared[feed_type],
+                        triggered_by=triggered_by,
+                        http_slot_seconds=http_slot_seconds,
+                        cycle_http_url_count=cycle_http_url_count,
                     )
-
-                new_issues = [issue for result in results for issue in result.new_issues]
-                resolved_issues = [
-                    issue for result in results for issue in result.resolved_issues
-                ]
-                if new_issues:
-                    await self._notification_service.notify_new_issues(new_issues)
-                if resolved_issues:
-                    await self._notification_service.notify_resolved_issues(resolved_issues)
+                    results.append(result)
+                    # Сразу после фида (магазины — за секунды), не ждать конца товарного
+                    # цикла. Также досылает ранее сорванные алерты (notified=false).
+                    await self._notification_service.notify_unnotified_active_errors(feed_type)
+                    if result.resolved_issues:
+                        await self._notification_service.notify_resolved_issues(
+                            result.resolved_issues
+                        )
 
                 return results
             finally:

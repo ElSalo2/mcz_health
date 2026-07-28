@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.services.check_query_service import CheckQueryService
     from app.services.continuous_monitoring_service import ContinuousMonitoringService
     from app.services.monitoring.orchestrator import CheckOrchestrator
+    from app.services.monitoring.site_availability_probe import SiteAvailabilityProbe
     from app.services.notification_service import NotificationService
     from app.services.user_service import UserService
 
@@ -42,6 +43,7 @@ class AppContainer:
     http_client: HttpClient | None = None
     check_orchestrator: CheckOrchestrator | None = None
     continuous_monitoring: ContinuousMonitoringService | None = None
+    site_availability_probe: SiteAvailabilityProbe | None = None
     scheduler: AsyncIOScheduler | None = None
 
 
@@ -82,7 +84,12 @@ async def create_container(config: Settings) -> AppContainer:
         database_manager.session_factory,
     )
 
-    http_client, check_orchestrator, continuous_monitoring = await build_monitoring_stack(
+    (
+        http_client,
+        check_orchestrator,
+        continuous_monitoring,
+        site_availability_probe,
+    ) = await build_monitoring_stack(
         config,
         database_manager.session_factory,
         notification_service,
@@ -105,11 +112,15 @@ async def create_container(config: Settings) -> AppContainer:
         http_client=http_client,
         check_orchestrator=check_orchestrator,
         continuous_monitoring=continuous_monitoring,
+        site_availability_probe=site_availability_probe,
     )
 
 
 async def shutdown_container(container: AppContainer) -> None:
     """Корректно останавливает компоненты приложения."""
+    if container.site_availability_probe is not None:
+        await container.site_availability_probe.stop()
+
     if container.continuous_monitoring is not None:
         await container.continuous_monitoring.stop()
 

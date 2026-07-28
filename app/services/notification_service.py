@@ -21,7 +21,13 @@ from app.services.monitoring.alert_context import (
 )
 from app.bot.access_flow import send_access_restricted, send_main_menu
 
-from app.services.monitoring.alert_policy import CRITICAL_ALERT_KEYS, filter_alert_issues
+from app.domain.enums import FeedType
+from app.services.monitoring.alert_policy import (
+    CRITICAL_ALERT_KEYS,
+    filter_alert_issues,
+    should_alert_issue,
+)
+from app.services.monitoring.issue_registry import IssueRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +180,44 @@ class NotificationService:
 
                 async with UnitOfWork(self._session_factory) as uow:
                     await uow.errors.mark_notified(issue.fingerprint)
+
+    @handle_service_errors
+    async def notify_unnotified_active_errors(self, feed_type: FeedType) -> None:
+        """Досылает алерты по active_errors с notified=false (новые и ранее сорванные)."""
+        if self._session_factory is None:
+            raise NotificationError("Session factory не настроен для досылки алертов")
+
+        from app.infrastructure.database.unit_of_work import UnitOfWork
+
+        async with UnitOfWork(self._session_factory) as uow:
+            pending = await uow.errors.get_unnotified_errors(feed_type)
+
+        alert_issues: list[Issue] = []
+        skip_fingerprints: list[str] = []
+        for active_error in pending:
+            issue = IssueRegistry.active_error_to_alert_issue(active_error)
+            if issue.message_key and should_alert_issue(issue):
+                alert_issues.append(issue)
+            else:
+                skip_fingerprints.append(active_error.fingerprint)
+
+        if skip_fingerprints:
+            async with UnitOfWork(self._session_factory) as uow:
+                for fingerprint in skip_fingerprints:
+                    await uow.errors.mark_notified(fingerprint)
+            logger.info(
+                "Помечено notified без Telegram (%s): %s",
+                feed_type.value,
+                len(skip_fingerprints),
+            )
+
+        if alert_issues:
+            logger.info(
+                "Досылка алертов (%s): %s",
+                feed_type.value,
+                len(alert_issues),
+            )
+            await self.notify_new_issues(alert_issues)
 
     @handle_service_errors
     async def notify_resolved_issues(self, issues: list[Issue]) -> None:

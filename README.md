@@ -12,8 +12,9 @@
 
 1. Скачивает XML-фиды товаров и магазинов.
 2. Проверяет **все** товары и магазины из каждого фида.
-3. Отправляет алерты пользователям бота при критичных проблемах (см. ниже).
-4. После завершения проверки скачивает новый фид и повторяет цикл.
+3. Параллельно раз в ~2 минуты проверяет несколько ключевых страниц сайта (главная, каталог, карточка) — быстрый алерт при падении.
+4. Отправляет алерты пользователям бота при критичных проблемах (см. ниже).
+5. После завершения проверки скачивает новый фид и повторяет цикл.
 
 Пользователи **не запускают проверки вручную**. Telegram-бот служит для уведомлений и просмотра результатов.
 
@@ -23,9 +24,10 @@
 
 ### CRITICAL
 
-`XML_UNAVAILABLE`, `XML_ERROR`, `PRODUCT_PAGE_UNAVAILABLE`, `PRODUCT_IMAGE_UNAVAILABLE`, `STORE_IMAGE_UNAVAILABLE`, `PRODUCT_MISSING_PICTURE`, `STORE_MISSING_PHOTO`, `PRODUCT_MISSING_CATEGORY`, `PRODUCT_INVALID_CATEGORY`, `PRODUCT_MISSING_NAME`, `PRODUCT_MISSING_PRICE`, `PRODUCT_INVALID_PRICE`, `CATEGORY_INVALID_PARENT`, `DUPLICATE_IDS`
+`XML_UNAVAILABLE`, `XML_ERROR`, `SITE_UNAVAILABLE`, `PRODUCT_PAGE_UNAVAILABLE`, `PRODUCT_IMAGE_UNAVAILABLE`, `STORE_IMAGE_UNAVAILABLE`, `PRODUCT_MISSING_PICTURE`, `STORE_MISSING_PHOTO`, `PRODUCT_MISSING_CATEGORY`, `PRODUCT_INVALID_CATEGORY`, `PRODUCT_MISSING_NAME`, `PRODUCT_MISSING_PRICE`, `PRODUCT_INVALID_PRICE`, `CATEGORY_INVALID_PARENT`, `DUPLICATE_IDS`
 
-HTTP-алерты (`XML_UNAVAILABLE`, страницы, изображения) — только при ответе **4xx/5xx**.
+HTTP-алерты полного обхода (`XML_UNAVAILABLE`, страницы, изображения) — только при ответе **4xx/5xx**.  
+`SITE_UNAVAILABLE` — быстрый сторож: 4xx/5xx или таймаут по URL из `SITE_PROBE_URLS`.
 
 ### WARNING
 
@@ -97,6 +99,7 @@ cd catalog_monitor
 Приложение запускает:
 
 - фоновый мониторинг фидов (после инициализации модуля проверки);
+- быстрый сторож ключевых страниц сайта (`SITE_PROBE_URLS`, ~каждые 2 мин);
 - Telegram-бот (polling);
 - HTTP API (`/health`, `/ready`) на порту 8000.
 
@@ -109,6 +112,8 @@ cd catalog_monitor
 - `BOT_TOKEN` — токен Telegram-бота
 - `ADMIN_ID` — Telegram ID администратора
 - `PRODUCT_FEED_URL` / `STORE_FEED_URL` — URL XML-фидов
+- `SITE_PROBE_URLS` — URL быстрой проверки доступности сайта (через запятую)
+- `SITE_PROBE_INTERVAL_SECONDS` — интервал быстрой проверки (сек, по умолчанию 120)
 - `FEED_DOWNLOAD_INTERVAL` — интервал скачивания (сек)
 - `MAX_CHECK_DURATION_SECONDS` — лимит длительности проверки (сек)
 - `HTTP_URL_SLOT_SECONDS` — пауза между HTTP-проверками URL (сек)

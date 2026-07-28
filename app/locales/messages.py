@@ -50,6 +50,20 @@ PRODUCT_PAGE_UNAVAILABLE = (
     "{check_datetime}"
 )
 
+SITE_UNAVAILABLE = (
+    "🚨 Сайт недоступен\n\n"
+    "Тип ошибки:\n"
+    "SITE_UNAVAILABLE\n\n"
+    "Страница:\n"
+    "{url}\n\n"
+    "HTTP:\n"
+    "{status_code}\n\n"
+    "Причина:\n"
+    "{reason}\n\n"
+    "Время проверки:\n"
+    "{check_datetime}"
+)
+
 PRODUCT_IMAGE_UNAVAILABLE = (
     "🚨 Недоступно изображение товара\n\n"
     "Тип ошибки:\n"
@@ -458,6 +472,7 @@ ALERT_MESSAGE_KEYS = (
     "XML_UNAVAILABLE",
     "XML_ERROR",
     "PRODUCT_PAGE_UNAVAILABLE",
+    "SITE_UNAVAILABLE",
     "PRODUCT_IMAGE_UNAVAILABLE",
     "STORE_IMAGE_UNAVAILABLE",
     "PRODUCT_MISSING_PICTURE",

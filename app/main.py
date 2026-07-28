@@ -64,6 +64,10 @@ async def main() -> None:
         container.continuous_monitoring.start()
         logger.info("Фоновый мониторинг фидов запущен")
 
+    if container.site_availability_probe is not None:
+        container.site_availability_probe.start()
+        logger.info("Быстрый сторож доступности сайта запущен")
+
     stop_event = asyncio.Event()
     polling_task: asyncio.Task[None] | None = None
 

@@ -10,6 +10,7 @@ from app.domain.entities.issue import ActiveError, Issue
 from app.domain.enums import ErrorEventType, FeedType, IssueCategory
 from app.infrastructure.database.repositories.error_repository import ErrorRepository
 from app.services.monitoring.alert_context import check_datetime
+from app.services.monitoring.alert_policy import should_alert_issue
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,13 @@ class IssueRegistry:
                 await self._error_repository.upsert_active_error(issue)
                 unchanged_count += 1
             else:
-                await self._error_repository.upsert_active_error(issue, notified=False)
+                # Без Telegram сразу notified=True — иначе копятся десятки тысяч
+                # «неуведомлённых» CATEGORY_EMPTY и т.п. и мешают досылке алертов.
+                alertable = should_alert_issue(issue)
+                await self._error_repository.upsert_active_error(
+                    issue,
+                    notified=not alertable,
+                )
                 await self._error_repository.add_history_event(
                     fingerprint=fingerprint,
                     event_type=ErrorEventType.OPENED,
@@ -99,6 +106,30 @@ class IssueRegistry:
             if value not in (None, ""):
                 return str(value)
         return active_error.fingerprint
+
+    @classmethod
+    def active_error_to_alert_issue(cls, active_error: ActiveError) -> Issue:
+        """Восстанавливает Issue из active_errors для повторной отправки алерта."""
+        context = dict(active_error.context_json)
+        message_key = str(
+            context.get("message_key") or CATEGORY_MESSAGE_KEY.get(active_error.category, "")
+        )
+        return Issue(
+            fingerprint=active_error.fingerprint,
+            severity=active_error.severity,
+            category=active_error.category,
+            feed_type=active_error.feed_type,
+            message_key=message_key,
+            context=context,
+            object_id=str(
+                context.get("id")
+                or context.get("offer_id")
+                or context.get("company_id")
+                or ""
+            )
+            or None,
+            object_name=str(context.get("name") or "") or None,
+        )
 
     @classmethod
     def _active_error_to_issue(cls, active_error: ActiveError) -> Issue:

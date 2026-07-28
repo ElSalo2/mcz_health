@@ -34,6 +34,19 @@ class ErrorRepository:
         model = result.scalar_one_or_none()
         return self._to_active_error(model) if model else None
 
+    async def get_unnotified_errors(self, feed_type: FeedType | None = None) -> list[ActiveError]:
+        """Возвращает активные ошибки, по которым ещё не ушёл Telegram-алерт."""
+        query = (
+            select(ActiveErrorModel)
+            .where(ActiveErrorModel.notified.is_(False))
+            .order_by(ActiveErrorModel.first_seen.asc())
+        )
+        if feed_type is not None:
+            query = query.where(ActiveErrorModel.feed_type == feed_type.value)
+
+        result = await self._session.execute(query)
+        return [self._to_active_error(model) for model in result.scalars().all()]
+
     async def upsert_active_error(self, issue: Issue, *, notified: bool = False) -> ActiveError:
         """Создаёт или обновляет активную ошибку."""
         now = utc_now()

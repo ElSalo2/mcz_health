@@ -17,6 +17,7 @@ from app.services.monitoring.live_issue_reporter import LiveIssueReporter
 from app.services.monitoring.orchestrator import CheckOrchestrator
 from app.services.monitoring.price_validator import PriceValidator
 from app.services.monitoring.product_validator import ProductValidator
+from app.services.monitoring.site_availability_probe import SiteAvailabilityProbe
 from app.services.monitoring.stock_validator import StockValidator
 from app.services.monitoring.store_validator import StoreValidator
 from app.services.monitoring.url_throttle import UrlThrottlePlanner
@@ -27,7 +28,7 @@ async def build_monitoring_stack(
     config: Settings,
     session_factory,
     notification_service: NotificationService,
-) -> tuple[HttpClient, CheckOrchestrator, ContinuousMonitoringService]:
+) -> tuple[HttpClient, CheckOrchestrator, ContinuousMonitoringService, SiteAvailabilityProbe]:
     """Создаёт и связывает компоненты мониторинга."""
     http_client = HttpClient(timeout=config.request_timeout)
     await http_client.start()
@@ -82,4 +83,10 @@ async def build_monitoring_stack(
         orchestrator,
         notification_service,
     )
-    return http_client, orchestrator, continuous_monitoring
+    site_availability_probe = SiteAvailabilityProbe(
+        config,
+        http_client,
+        session_factory,
+        notification_service,
+    )
+    return http_client, orchestrator, continuous_monitoring, site_availability_probe

@@ -23,6 +23,7 @@ ISSUE_TYPE_LABELS: dict[str, str] = {
     "PRODUCT_IMAGE_EMPTY": "пустое изображение",
     "STORE_IMAGE_INVALID_CONTENT_TYPE": "неверный Content-Type фото магазина",
     "DUPLICATE_IDS": "дубли идентификаторов",
+    "SITE_UNAVAILABLE": "сайт недоступен",
 }
 
 
