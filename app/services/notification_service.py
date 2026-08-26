@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.types import InlineKeyboardMarkup
 
 from app.core.config import Settings
@@ -82,8 +82,13 @@ class NotificationService:
             ) from exc
 
     @handle_service_errors
-    async def notify_all_active_users(self, text: str) -> None:
-        """Отправляет сообщение всем активным пользователям."""
+    async def notify_all_active_users(self, text: str) -> int:
+        """Отправляет сообщение всем активным пользователям.
+
+        Returns:
+            Число пользователей, которым сообщение успешно доставлено.
+            Если пользователь заблокировал бота, рассылка продолжается остальным.
+        """
         if self._session_factory is None:
             raise NotificationError("Session factory не настроен для массовых уведомлений")
 
@@ -92,9 +97,32 @@ class NotificationService:
         async with UnitOfWork(self._session_factory) as uow:
             users = await uow.users.list_active()
 
+        delivered = 0
         for user in users:
-            if user.telegram_id:
-                await self.notify_user(user.telegram_id, text)
+            if not user.telegram_id:
+                continue
+            try:
+                await self._bot.send_message(chat_id=user.telegram_id, text=text)
+                delivered += 1
+                logger.debug("Уведомление отправлено пользователю %s", user.telegram_id)
+            except TelegramForbiddenError as exc:
+                logger.warning(
+                    "Пользователь %s (%s) заблокировал бота, пропускаем: %s",
+                    user.telegram_id,
+                    user.username or user.first_name,
+                    exc,
+                )
+            except TelegramAPIError as exc:
+                logger.error(
+                    "Ошибка отправки уведомления пользователю %s: %s",
+                    user.telegram_id,
+                    exc,
+                )
+                raise NotificationError(
+                    "Не удалось отправить уведомление пользователю",
+                    details={"telegram_id": user.telegram_id, "error": str(exc)},
+                ) from exc
+        return delivered
 
     @handle_service_errors
     async def revoke_user_access(
@@ -174,7 +202,14 @@ class NotificationService:
                 issue.context,
                 feed_type=issue.feed_type.value,
             )
-            await self.notify_all_active_users(text)
+            delivered = await self.notify_all_active_users(text)
+            if delivered == 0:
+                logger.warning(
+                    "Алерт %s не доставлен ни одному пользователю (fingerprint=%s)",
+                    issue.message_key,
+                    issue.fingerprint,
+                )
+                continue
             if self._session_factory is not None:
                 from app.infrastructure.database.unit_of_work import UnitOfWork
 
