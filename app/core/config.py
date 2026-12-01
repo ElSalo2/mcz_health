@@ -70,6 +70,30 @@ class Settings(BaseSettings):
     product_feed_url: HttpUrl = Field(
         description="URL XML-фида товаров",
     )
+    sunlight_feed_url: HttpUrl = Field(
+        default="https://st.sunlight.net/media/feed/anyquery.xml",
+        description=(
+            "Общий фид Sunlight. Из него берутся артикулы только "
+            "Московского Цепевязального Завода для сравнения с фидом МЦЗ."
+        ),
+    )
+    sunlight_feed_timeout: float = Field(
+        default=180.0,
+        gt=0,
+        description="Таймаут скачивания общего фида Sunlight (секунды).",
+    )
+    assortment_check_hour: int = Field(
+        default=9,
+        ge=0,
+        le=23,
+        description="Час ежедневной сверки ассортимента с фидом Sunlight, Europe/Moscow.",
+    )
+    assortment_check_minute: int = Field(
+        default=0,
+        ge=0,
+        le=59,
+        description="Минута ежедневной сверки ассортимента с фидом Sunlight, Europe/Moscow.",
+    )
 
     # --- База данных ---
     database_url: str = Field(
@@ -288,6 +312,11 @@ class Settings(BaseSettings):
     def product_feed_url_str(self) -> str:
         """URL фида товаров в виде строки."""
         return str(self.product_feed_url)
+
+    @property
+    def sunlight_feed_url_str(self) -> str:
+        """URL общего фида Sunlight в виде строки."""
+        return str(self.sunlight_feed_url)
 
     @property
     def site_probe_url_list(self) -> list[str]:

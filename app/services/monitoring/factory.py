@@ -8,6 +8,7 @@ from app.infrastructure.http.resource_checker import ResourceChecker
 from app.infrastructure.xml.extractors import FeedExtractor
 from app.infrastructure.xml.parser import XmlParser
 from app.services.continuous_monitoring_service import ContinuousMonitoringService
+from app.services.monitoring.assortment_comparator import AssortmentComparator
 from app.services.monitoring.category_validator import CategoryValidator
 from app.services.monitoring.change_detector import ChangeDetector
 from app.services.monitoring.feed_availability import FeedAvailabilityChecker
@@ -54,6 +55,7 @@ async def build_monitoring_stack(
     )
     price_validator = PriceValidator(config)
     stock_validator = StockValidator()
+    assortment_comparator = AssortmentComparator(http_client, config)
     store_validator = StoreValidator(
         resource_checker,
         image_checker,
@@ -77,6 +79,7 @@ async def build_monitoring_stack(
         throttle_planner=throttle_planner,
         notification_service=notification_service,
         live_issue_reporter=live_issue_reporter,
+        assortment_comparator=assortment_comparator,
     )
     continuous_monitoring = ContinuousMonitoringService(
         config,

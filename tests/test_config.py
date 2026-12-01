@@ -145,6 +145,8 @@ def test_get_feed_url_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings = Settings()
 
+    assert settings.sunlight_feed_url_str.endswith("/anyquery.xml")
+    assert settings.sunlight_feed_timeout == 180.0
     assert "anyquery_mcz.xml" in settings.get_feed_url("product")
     assert "yandex_outlets_mcz.xml" in settings.get_feed_url("store")
     assert settings.get_feed_age_limit_minutes("product") == 180

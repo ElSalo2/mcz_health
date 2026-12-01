@@ -25,6 +25,8 @@ CATEGORY_MESSAGE_KEY: dict[IssueCategory, str] = {
     IssueCategory.INVALID_PRODUCT_CATEGORY: "PRODUCT_INVALID_CATEGORY",
     IssueCategory.PRICE_MISSING: "PRODUCT_MISSING_PRICE",
     IssueCategory.PRICE_INVALID: "PRODUCT_INVALID_PRICE",
+    IssueCategory.ASSORTMENT_GAP: "MCZ_ASSORTMENT_MISSING",
+    IssueCategory.REFERENCE_FEED_UNAVAILABLE: "SUNLIGHT_FEED_UNAVAILABLE",
 }
 
 
@@ -98,6 +100,26 @@ class IssueRegistry:
             resolved_issues=resolved_issues,
             unchanged_count=unchanged_count,
         )
+
+    async def open_if_new(self, issue: Issue) -> bool:
+        """Регистрирует одну проблему, не закрывая остальные активные ошибки.
+
+        Returns:
+            True, если отпечатка ещё не было и проблема открыта впервые.
+        """
+        existing = await self._error_repository.get_active_by_fingerprint(issue.fingerprint)
+        if existing is not None:
+            await self._error_repository.upsert_active_error(issue)
+            return False
+
+        alertable = should_alert_issue(issue)
+        await self._error_repository.upsert_active_error(issue, notified=not alertable)
+        await self._error_repository.add_history_event(
+            fingerprint=issue.fingerprint,
+            event_type=ErrorEventType.OPENED,
+            context=issue.context,
+        )
+        return True
 
     @staticmethod
     def _resolve_object_label(context: dict[str, object], active_error: ActiveError) -> str:

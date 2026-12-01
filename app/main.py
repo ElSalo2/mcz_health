@@ -17,6 +17,7 @@ from app.core.config import load_settings
 from app.core.container import create_container, shutdown_container
 from app.core.logging import setup_logging
 from app.core.single_instance import DEFAULT_API_PORT, is_port_available
+from app.infrastructure.scheduler.jobs import create_scheduler, register_assortment_job
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,12 @@ async def main() -> None:
     if container.site_availability_probe is not None:
         container.site_availability_probe.start()
         logger.info("Быстрый сторож доступности сайта запущен")
+
+    if container.check_orchestrator is not None:
+        scheduler = create_scheduler()
+        register_assortment_job(scheduler, settings, container.check_orchestrator)
+        scheduler.start()
+        container.scheduler = scheduler
 
     stop_event = asyncio.Event()
     polling_task: asyncio.Task[None] | None = None

@@ -24,6 +24,9 @@ ISSUE_TYPE_LABELS: dict[str, str] = {
     "STORE_IMAGE_INVALID_CONTENT_TYPE": "неверный Content-Type фото магазина",
     "DUPLICATE_IDS": "дубли идентификаторов",
     "SITE_UNAVAILABLE": "сайт недоступен",
+    "MCZ_ASSORTMENT_MISSING": "артикул завода есть в Sunlight, но нет в фиде МЦЗ",
+    "MCZ_VENDOR_NOT_IN_SUNLIGHT": "в Sunlight не найден вендор завода",
+    "SUNLIGHT_FEED_UNAVAILABLE": "фид Sunlight недоступен для сравнения ассортимента",
 }
 
 

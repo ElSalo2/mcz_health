@@ -294,6 +294,46 @@ PRODUCT_LOW_PRICE = (
     "{threshold}"
 )
 
+MCZ_ASSORTMENT_MISSING = (
+    "⚠️ Артикулы завода есть в Sunlight, но нет в фиде МЦЗ\n\n"
+    "Тип ошибки:\n"
+    "MCZ_ASSORTMENT_MISSING\n\n"
+    "Вендор:\n"
+    "{vendor}\n\n"
+    "В Sunlight:\n"
+    "{sunlight_count}\n\n"
+    "Нет в фиде МЦЗ:\n"
+    "{missing_count}\n\n"
+    "Артикулы:\n"
+    "{articles}\n\n"
+    "Время проверки:\n"
+    "{check_datetime}"
+)
+
+MCZ_VENDOR_NOT_IN_SUNLIGHT = (
+    "⚠️ В фиде Sunlight нет артикулов завода\n\n"
+    "Тип ошибки:\n"
+    "MCZ_VENDOR_NOT_IN_SUNLIGHT\n\n"
+    "URL:\n"
+    "{feed_url}\n\n"
+    "Причина:\n"
+    "{reason}\n\n"
+    "Время проверки:\n"
+    "{check_datetime}"
+)
+
+SUNLIGHT_FEED_UNAVAILABLE = (
+    "⚠️ Не удалось сравнить ассортимент с Sunlight\n\n"
+    "Тип ошибки:\n"
+    "SUNLIGHT_FEED_UNAVAILABLE\n\n"
+    "URL:\n"
+    "{feed_url}\n\n"
+    "Причина:\n"
+    "{reason}\n\n"
+    "Время проверки:\n"
+    "{check_datetime}"
+)
+
 PRODUCT_INVALID_OLDPRICE = (
     "⚠️ Некорректная старая цена\n\n"
     "Тип ошибки:\n"
@@ -489,6 +529,9 @@ ALERT_MESSAGE_KEYS = (
     "STALE_DATA",
     "PRODUCT_LOW_PRICE",
     "PRODUCT_INVALID_OLDPRICE",
+    "MCZ_ASSORTMENT_MISSING",
+    "MCZ_VENDOR_NOT_IN_SUNLIGHT",
+    "SUNLIGHT_FEED_UNAVAILABLE",
     "PRODUCT_PRICE_CHANGE",
     "PRODUCT_MISSING_URL",
     "DUPLICATE_URLS",

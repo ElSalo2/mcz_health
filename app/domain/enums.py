@@ -71,6 +71,8 @@ class IssueCategory(StrEnum):
     PRICE_TOO_LOW = "price_too_low"
     PRICE_INVALID_OLDPRICE = "price_invalid_oldprice"
     PRICE_CHANGE = "price_change"
+    ASSORTMENT_GAP = "assortment_gap"
+    REFERENCE_FEED_UNAVAILABLE = "reference_feed_unavailable"
 
 
 class ErrorEventType(StrEnum):

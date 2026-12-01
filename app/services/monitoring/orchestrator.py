@@ -21,6 +21,7 @@ from app.infrastructure.database.utils import utc_now
 from app.infrastructure.http.resource_checker import ResourceChecker
 from app.infrastructure.xml.extractors import FeedExtractor, ProductItem, StoreItem, resolve_store_feed_date
 from app.infrastructure.xml.parser import ParsedFeed
+from app.services.monitoring.assortment_comparator import AssortmentComparator
 from app.services.monitoring.change_detector import ChangeDetector
 from app.services.monitoring.check_stats_builder import build_initial_stats
 from app.services.monitoring.check_stats_tracker import CheckStatsTracker
@@ -76,6 +77,7 @@ class CheckOrchestrator:
         throttle_planner: UrlThrottlePlanner,
         notification_service: NotificationService,
         live_issue_reporter: LiveIssueReporter | None = None,
+        assortment_comparator: AssortmentComparator | None = None,
     ) -> None:
         self._settings = settings
         self._session_factory = session_factory
@@ -91,6 +93,7 @@ class CheckOrchestrator:
         self._throttle_planner = throttle_planner
         self._notification_service = notification_service
         self._live_issue_reporter = live_issue_reporter
+        self._assortment_comparator = assortment_comparator
         self._running_checks: set[FeedType] = set()
         self._stats_tracker: CheckStatsTracker | None = None
         self._cycle_lock = asyncio.Lock()
@@ -108,6 +111,15 @@ class CheckOrchestrator:
     def clear_abort(self) -> None:
         """Сбрасывает флаг прерывания после завершения цикла."""
         self._abort_requested = False
+
+    async def run_assortment_alert(self) -> None:
+        """Сверяет фид МЦЗ с товарным фидом Sunlight и шлёт алерт, если набор новый."""
+        if self._assortment_comparator is None or self._live_issue_reporter is None:
+            logger.warning("Сверка ассортимента не настроена")
+            return
+        issues = await self._assortment_comparator.compare_mcz_feed()
+        for issue in issues:
+            await self._live_issue_reporter.report_issue_now(issue)
 
     def _is_abort_requested(self) -> bool:
         return self._abort_requested

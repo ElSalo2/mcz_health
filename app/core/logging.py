@@ -5,6 +5,14 @@ import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+# Сторонние библиотеки, которые на INFO засоряют journal (каждый HTTP-запрос и т.п.).
+NOISY_LOGGER_NAMES = (
+    "httpx",
+    "httpcore",
+    "aiogram.event",
+    "apscheduler",
+)
+
 
 def setup_logging(log_level: str, log_dir: Path | None = None) -> None:
     """Инициализирует корневой логгер приложения."""
@@ -34,3 +42,6 @@ def setup_logging(log_level: str, log_dir: Path | None = None) -> None:
         )
         file_handler.setFormatter(formatter)
         root_logger.addHandler(file_handler)
+
+    for logger_name in NOISY_LOGGER_NAMES:
+        logging.getLogger(logger_name).setLevel(logging.WARNING)

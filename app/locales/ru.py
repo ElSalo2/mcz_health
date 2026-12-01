@@ -36,7 +36,8 @@ class Messages:
         "Алерты приходят, если:\n"
         "• страница, фото или XML-фид отвечает HTTP 4xx или 5xx;\n"
         "• в фиде отсутствует фото товара или магазина;\n"
-        "• у товара отсутствует categoryId (категория каталога).\n\n"
+        "• у товара отсутствует categoryId (категория каталога);\n"
+        "• артикул Московского Цепевязального Завода есть в Sunlight, но его нет в фиде МЦЗ.\n\n"
         "Прочие замечания (пустые поля, устаревшие данные и т.д.) "
         "видны в отчётах бота, но без push-уведомлений.\n\n"
         "Запускать проверку вручную не требуется — мониторинг выполняется "
@@ -95,7 +96,8 @@ class Messages:
         "• HTTP 4xx или 5xx — страница товара/магазина, изображение, XML-фид;\n"
         "• отсутствует фото в фиде — нет &lt;picture&gt; у товара или &lt;photo&gt; у магазина;\n"
         "• отсутствует категория — нет &lt;categoryId&gt; у товара;\n"
-        "• некорректный parentId — родитель категории отсутствует или ссылается на себя.\n\n"
+        "• некорректный parentId — родитель категории отсутствует или ссылается на себя;\n"
+        "• артикул Московского Цепевязального Завода есть в Sunlight, но его нет в фиде МЦЗ.\n\n"
         "Без алертов (только в отчётах «Последняя проверка» / «История»):\n"
         "• прочие пустые поля, устаревшие данные, резкое изменение количества;\n"
         "• уведомления об устранении ранее найденных проблем.\n\n"
@@ -219,6 +221,9 @@ class Messages:
     PRODUCT_INVALID_PRICE = alert_messages.PRODUCT_INVALID_PRICE
     PRODUCT_LOW_PRICE = alert_messages.PRODUCT_LOW_PRICE
     PRODUCT_INVALID_OLDPRICE = alert_messages.PRODUCT_INVALID_OLDPRICE
+    MCZ_ASSORTMENT_MISSING = alert_messages.MCZ_ASSORTMENT_MISSING
+    MCZ_VENDOR_NOT_IN_SUNLIGHT = alert_messages.MCZ_VENDOR_NOT_IN_SUNLIGHT
+    SUNLIGHT_FEED_UNAVAILABLE = alert_messages.SUNLIGHT_FEED_UNAVAILABLE
     PRODUCT_PRICE_CHANGE = alert_messages.PRODUCT_PRICE_CHANGE
     PRODUCT_INVALID_CATEGORY = alert_messages.PRODUCT_INVALID_CATEGORY
     PRODUCT_MISSING_URL = alert_messages.PRODUCT_MISSING_URL

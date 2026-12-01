@@ -137,7 +137,15 @@ HTTP-алерты полного обхода — только при ответ
 
 ### WARNING → Telegram
 
-`COUNT_CHANGE`, `FEED_SIZE_CHANGE` (порог `MAX_FEED_SIZE_CHANGE_PERCENT=15`), `STALE_DATA`, `PRODUCT_LOW_PRICE`, `PRODUCT_INVALID_OLDPRICE`
+`COUNT_CHANGE`, `FEED_SIZE_CHANGE` (порог `MAX_FEED_SIZE_CHANGE_PERCENT=15`), `STALE_DATA`, `PRODUCT_LOW_PRICE`, `PRODUCT_INVALID_OLDPRICE`, `MCZ_ASSORTMENT_MISSING`, `MCZ_VENDOR_NOT_IN_SUNLIGHT`, `SUNLIGHT_FEED_UNAVAILABLE`
+
+### Ассортимент Московского Цепевязального Завода
+
+Сверка не идёт внутри цикла проверки товаров. Отдельная задача каждый день в 9:00 по Москве (`ASSORTMENT_CHECK_HOUR` и `ASSORTMENT_CHECK_MINUTE`, часовой пояс планировщика Europe/Moscow) скачивает фид МЦЗ и товарный фид Sunlight (`SUNLIGHT_FEED_URL`, по умолчанию `https://st.sunlight.net/media/feed/anyquery.xml`).
+
+Сравниваются только офферы с вендором «Московский Цепевязальный Завод» (также написание «Цеповязальный»). Артикул это `offer id`. Другие бренды в фиде Sunlight в сравнение не входят.
+
+Если артикул завода есть в Sunlight и его нет в фиде МЦЗ, уходит один алерт `MCZ_ASSORTMENT_MISSING` со счётчиком и первыми 20 артикулами. Повторно тот же набор не шлётся. Новый набор (добавились или пропали артикулы) приходит отдельным алертом. Если фид Sunlight недоступен, сравнение не подменяется пустым списком: уходит `SUNLIGHT_FEED_UNAVAILABLE`.
 
 ### Без Telegram
 
@@ -165,6 +173,7 @@ HTTP-алерты полного обхода — только при ответ
 
 | Модуль | Назначение |
 |--------|------------|
+| `AssortmentComparator` | Артикулы завода из Sunlight, которых нет в фиде МЦЗ |
 | `ContinuousMonitoringService` | Бесконечный фоновый цикл |
 | `SiteAvailabilityProbe` | Быстрый GET ключевых страниц сайта (~2 мин) |
 | `CheckOrchestrator` | 3-этапная проверка каждого фида |

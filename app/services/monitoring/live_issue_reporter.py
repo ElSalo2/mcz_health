@@ -56,3 +56,22 @@ class LiveIssueReporter:
             issue.message_key,
             issue.object_id or issue.fingerprint[:8],
         )
+
+    async def report_issue_now(self, issue: Issue) -> None:
+        """Сохраняет проблему и сразу шлёт алерт, не закрывая другие активные ошибки."""
+        if not should_alert_issue(issue):
+            return
+
+        async with UnitOfWork(self._session_factory) as uow:
+            registry = IssueRegistry(uow.errors)
+            is_new = await registry.open_if_new(issue)
+
+        if not is_new:
+            return
+
+        await self._notification_service.notify_new_issues([issue])
+        logger.info(
+            "Немедленный алерт: %s (%s)",
+            issue.message_key,
+            issue.object_id or issue.fingerprint[:8],
+        )

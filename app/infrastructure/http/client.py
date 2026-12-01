@@ -95,11 +95,14 @@ class HttpClient:
                 error=str(exc),
             )
 
-    async def get_bytes(self, url: str) -> HttpResponse:
+    async def get_bytes(self, url: str, *, timeout: float | None = None) -> HttpResponse:
         """Выполняет GET-запрос и возвращает метаданные и тело ответа."""
         client = self.raw_client
         try:
-            response = await client.get(url)
+            if timeout is None:
+                response = await client.get(url)
+            else:
+                response = await client.get(url, timeout=timeout)
             return HttpResponse(
                 url=url,
                 status_code=response.status_code,
