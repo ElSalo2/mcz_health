@@ -21,6 +21,7 @@ httpx>=0.28.0
 # XML parsing (при отсутствии wheel для вашей версии Python
 # установите Microsoft C++ Build Tools или используйте pre-release wheel)
 lxml>=5.3.0
+openpyxl>=3.1.5
 
 # Configuration
 python-dotenv>=1.0.1

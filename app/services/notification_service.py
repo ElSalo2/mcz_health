@@ -7,7 +7,7 @@ from typing import Any
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
-from aiogram.types import InlineKeyboardMarkup
+from aiogram.types import BufferedInputFile, InlineKeyboardMarkup, ReplyParameters
 
 from app.core.config import Settings
 from app.core.error_handler import handle_service_errors
@@ -27,6 +27,7 @@ from app.services.monitoring.alert_policy import (
     filter_alert_issues,
     should_alert_issue,
 )
+from app.services.monitoring.assortment_comparator import missing_articles_file
 from app.services.monitoring.issue_registry import IssueRegistry
 
 logger = logging.getLogger(__name__)
@@ -81,13 +82,43 @@ class NotificationService:
                 details={"telegram_id": telegram_id, "error": str(exc)},
             ) from exc
 
+    async def _send_alert_document(
+        self,
+        telegram_id: int,
+        document: tuple[str, bytes],
+        message: object,
+    ) -> None:
+        """Прикладывает файл ответом на уже отправленный алерт."""
+        filename, content = document
+        reply_to = getattr(message, "message_id", None) if message is not None else None
+        kwargs: dict[str, object] = {}
+        if isinstance(reply_to, int):
+            kwargs["reply_parameters"] = ReplyParameters(message_id=reply_to)
+        try:
+            await self._bot.send_document(
+                chat_id=telegram_id,
+                document=BufferedInputFile(content, filename=filename),
+                **kwargs,
+            )
+        except TelegramAPIError as exc:
+            logger.error(
+                "Не удалось приложить файл ассортимента пользователю %s: %s",
+                telegram_id,
+                exc,
+            )
+
     @handle_service_errors
-    async def notify_all_active_users(self, text: str) -> int:
+    async def notify_all_active_users(
+        self,
+        text: str,
+        document: tuple[str, bytes] | None = None,
+    ) -> int:
         """Отправляет сообщение всем активным пользователям.
 
         Returns:
             Число пользователей, которым сообщение успешно доставлено.
             Если пользователь заблокировал бота, рассылка продолжается остальным.
+            Файл, если он передан, уходит ответом на это сообщение.
         """
         if self._session_factory is None:
             raise NotificationError("Session factory не настроен для массовых уведомлений")
@@ -102,7 +133,9 @@ class NotificationService:
             if not user.telegram_id:
                 continue
             try:
-                await self._bot.send_message(chat_id=user.telegram_id, text=text)
+                message = await self._bot.send_message(chat_id=user.telegram_id, text=text)
+                if document is not None:
+                    await self._send_alert_document(user.telegram_id, document, message)
                 delivered += 1
                 logger.debug("Уведомление отправлено пользователю %s", user.telegram_id)
             except TelegramForbiddenError as exc:
@@ -202,7 +235,10 @@ class NotificationService:
                 issue.context,
                 feed_type=issue.feed_type.value,
             )
-            delivered = await self.notify_all_active_users(text)
+            document = missing_articles_file(issue.context)
+            if document is not None:
+                text = f"{text.rstrip()}\n\nПолный список артикулов во вложенном файле."
+            delivered = await self.notify_all_active_users(text, document)
             if delivered == 0:
                 logger.warning(
                     "Алерт %s не доставлен ни одному пользователю (fingerprint=%s)",

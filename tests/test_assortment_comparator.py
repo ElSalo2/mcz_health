@@ -13,10 +13,12 @@ from app.locales.ru import Messages
 from app.services.monitoring.alert_context import enrich_alert_context, format_alert_template
 from app.services.monitoring.alert_policy import should_alert_issue
 from app.services.monitoring.assortment_comparator import (
+    ARTICLE_PREVIEW_LIMIT,
     AssortmentComparator,
     SunlightOffer,
     extract_mcz_offers,
     is_mcz_vendor,
+    missing_articles_file,
 )
 from app.services.monitoring.issue_registry import IssueRegistry
 from app.services.monitoring.live_issue_reporter import LiveIssueReporter
@@ -228,3 +230,60 @@ async def test_report_issue_now_does_not_resolve_other_errors(session_factory) -
     async with UnitOfWork(session_factory) as uow:
         active = await uow.errors.get_active_errors(FeedType.PRODUCT)
     assert {error.fingerprint for error in active} == {other, gap.fingerprint}
+
+
+@pytest.mark.asyncio
+async def test_file_is_built_only_when_missing_articles_exceed_preview(settings: Settings) -> None:
+    http = MagicMock()
+    http.get_bytes = AsyncMock(
+        return_value=_response(
+            _feed(
+                *[
+                    _offer(str(index), "Московский Цепевязальный Завод", "Цепь")
+                    for index in range(1, ARTICLE_PREVIEW_LIMIT + 2)
+                ]
+            )
+        )
+    )
+    comparator = AssortmentComparator(http, settings)
+    issues = await comparator.compare([])
+
+    assert len(issues) == 1
+    rows = issues[0].context["export_rows"]
+    assert len(rows) == ARTICLE_PREVIEW_LIMIT + 1
+    attachment = missing_articles_file(issues[0].context)
+    assert attachment is not None
+    filename, content = attachment
+    assert filename == "МЦЗ_нет_в_фиде_МЦЗ.xlsx"
+
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    sheet = load_workbook(BytesIO(content)).active
+    assert sheet is not None
+    assert [cell.value for cell in sheet[1]] == ["Артикул", "Ссылка на Санлайт"]
+    assert sheet.max_row == ARTICLE_PREVIEW_LIMIT + 2
+    assert sheet["A2"].value == "1"
+    assert sheet["B2"].value == "https://sunlight.net/catalog/1.html"
+    assert sheet["B2"].hyperlink.target == "https://sunlight.net/catalog/1.html"
+
+
+@pytest.mark.asyncio
+async def test_preview_sized_gap_has_no_file(settings: Settings) -> None:
+    http = MagicMock()
+    http.get_bytes = AsyncMock(
+        return_value=_response(
+            _feed(
+                *[
+                    _offer(str(index), "Московский Цепевязальный Завод")
+                    for index in range(1, ARTICLE_PREVIEW_LIMIT + 1)
+                ]
+            )
+        )
+    )
+    comparator = AssortmentComparator(http, settings)
+    issues = await comparator.compare([])
+
+    assert "export_rows" not in issues[0].context
+    assert missing_articles_file(issues[0].context) is None

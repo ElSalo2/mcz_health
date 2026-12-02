@@ -33,7 +33,7 @@ HTTP-алерты полного обхода (`XML_UNAVAILABLE`, страниц
 
 `COUNT_CHANGE`, `FEED_SIZE_CHANGE`, `STALE_DATA`, `PRODUCT_LOW_PRICE`, `PRODUCT_INVALID_OLDPRICE`, `MCZ_ASSORTMENT_MISSING`, `MCZ_VENDOR_NOT_IN_SUNLIGHT`, `SUNLIGHT_FEED_UNAVAILABLE`
 
-`MCZ_ASSORTMENT_MISSING` — артикул Московского Цепевязального Завода есть в общем фиде Sunlight (`SUNLIGHT_FEED_URL`) и отсутствует в фиде МЦЗ. В одном сообщении счётчик и первые артикулы, не отдельный алерт на каждый артикул.
+`MCZ_ASSORTMENT_MISSING` — артикул Московского Цепевязального Завода есть в общем фиде Sunlight (`SUNLIGHT_FEED_URL`) и отсутствует в фиде МЦЗ. В одном сообщении счётчик и первые артикулы, не отдельный алерт на каждый артикул. Если артикулов больше 20, к утреннему сообщению прикладывается xlsx со всем списком.
 
 ### Без Telegram (только отчёты)
 

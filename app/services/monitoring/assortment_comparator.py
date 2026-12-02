@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from io import BytesIO
 
 from lxml import etree
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 from app.core.config import Settings
 from app.domain.entities.issue import Issue
@@ -20,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 MCZ_VENDOR_NAME = "Московский Цепевязальный Завод"
 ARTICLE_PREVIEW_LIMIT = 20
+EXPORT_ROWS_KEY = "export_rows"
+MISSING_ARTICLES_FILENAME = "МЦЗ_нет_в_фиде_МЦЗ.xlsx"
 _VENDOR_MARKERS = ("цепевязальн", "цеповязальн")
 
 
@@ -69,6 +73,38 @@ def extract_mcz_offers(content: bytes) -> list[SunlightOffer]:
         _release_element(element)
     offers.sort(key=lambda offer: offer.offer_id)
     return offers
+
+
+def build_missing_articles_xlsx(rows: list[list[str]]) -> bytes:
+    """Таблица «Артикул» и «Ссылка на Санлайт» для вложения в утренний алерт."""
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Нет в фиде МЦЗ"
+    sheet.append(["Артикул", "Ссылка на Санлайт"])
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    for offer_id, url in rows:
+        sheet.append([offer_id, url])
+        if url:
+            link = sheet.cell(sheet.max_row, 2)
+            link.hyperlink = url
+            link.font = Font(color="0563C1", underline="single")
+    sheet.freeze_panes = "A2"
+    sheet.auto_filter.ref = f"A1:B{sheet.max_row}"
+    sheet.column_dimensions["A"].width = 16
+    sheet.column_dimensions["B"].width = 72
+    buffer = BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+def missing_articles_file(context: dict[str, object]) -> tuple[str, bytes] | None:
+    """Файл со всем списком, если артикулов больше превью в тексте алерта."""
+    rows = context.get(EXPORT_ROWS_KEY)
+    if not isinstance(rows, list) or len(rows) <= ARTICLE_PREVIEW_LIMIT:
+        return None
+    cleaned = [[str(offer_id), str(url)] for offer_id, url in rows]
+    return MISSING_ARTICLES_FILENAME, build_missing_articles_xlsx(cleaned)
 
 
 def format_missing_articles(offers: list[SunlightOffer], *, limit: int = ARTICLE_PREVIEW_LIMIT) -> str:
@@ -151,6 +187,15 @@ class AssortmentComparator:
         missing = sorted(missing, key=lambda offer: offer.offer_id)
         missing_ids = [offer.offer_id for offer in missing]
         digest = hashlib.sha256("\n".join(missing_ids).encode()).hexdigest()
+        context: dict[str, object] = {
+            "vendor": MCZ_VENDOR_NAME,
+            "sunlight_count": str(len(sunlight_offers)),
+            "missing_count": str(len(missing)),
+            "articles": format_missing_articles(missing),
+            "feed_url": self._settings.sunlight_feed_url_str,
+        }
+        if len(missing) > ARTICLE_PREVIEW_LIMIT:
+            context[EXPORT_ROWS_KEY] = [[offer.offer_id, offer.url] for offer in missing]
         return Issue(
             fingerprint=IssueRegistry.build_fingerprint(
                 IssueCategory.ASSORTMENT_GAP,
@@ -163,13 +208,7 @@ class AssortmentComparator:
             message_key="MCZ_ASSORTMENT_MISSING",
             object_id=digest,
             object_name=MCZ_VENDOR_NAME,
-            context={
-                "vendor": MCZ_VENDOR_NAME,
-                "sunlight_count": str(len(sunlight_offers)),
-                "missing_count": str(len(missing)),
-                "articles": format_missing_articles(missing),
-                "feed_url": self._settings.sunlight_feed_url_str,
-            },
+            context=context,
         )
 
     def _vendor_missing_issue(self, feed_url: str) -> Issue:
