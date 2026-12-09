@@ -33,6 +33,8 @@ async def build_monitoring_stack(
     """Создаёт и связывает компоненты мониторинга."""
     http_client = HttpClient(timeout=config.request_timeout)
     await http_client.start()
+    probe_http_client = HttpClient(timeout=config.request_timeout, max_connections=4)
+    await probe_http_client.start()
 
     throttle_planner = UrlThrottlePlanner(config)
     resource_checker = ResourceChecker(http_client, throttle_planner)
@@ -88,7 +90,7 @@ async def build_monitoring_stack(
     )
     site_availability_probe = SiteAvailabilityProbe(
         config,
-        http_client,
+        probe_http_client,
         session_factory,
         notification_service,
     )

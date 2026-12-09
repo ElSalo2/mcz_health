@@ -34,13 +34,17 @@ class HttpResponse:
 class HttpClient:
     """Асинхронный HTTP-клиент с настроенными таймаутами."""
 
-    def __init__(self, timeout: float) -> None:
+    def __init__(self, timeout: float, *, max_connections: int = 1) -> None:
         self._timeout = timeout
+        self._max_connections = max_connections
         self._client: httpx.AsyncClient | None = None
 
     async def start(self) -> None:
         """Инициализирует клиент."""
-        limits = httpx.Limits(max_connections=1, max_keepalive_connections=1)
+        limits = httpx.Limits(
+            max_connections=self._max_connections,
+            max_keepalive_connections=self._max_connections,
+        )
         self._client = httpx.AsyncClient(
             timeout=httpx.Timeout(self._timeout),
             limits=limits,
@@ -71,7 +75,7 @@ class HttpClient:
                 status_code=None,
                 content_type=None,
                 content_length=None,
-                error=str(exc),
+                error=_error_text(exc),
             )
 
     async def get_range(self, url: str) -> HttpResponse:
@@ -92,7 +96,7 @@ class HttpClient:
                 status_code=None,
                 content_type=None,
                 content_length=None,
-                error=str(exc),
+                error=_error_text(exc),
             )
 
     async def get_bytes(self, url: str, *, timeout: float | None = None) -> HttpResponse:
@@ -116,7 +120,7 @@ class HttpClient:
                 status_code=None,
                 content_type=None,
                 content_length=None,
-                error=str(exc),
+                error=_error_text(exc),
             )
 
     @property
@@ -124,6 +128,12 @@ class HttpClient:
         if self._client is None:
             raise RuntimeError("HTTP-клиент не инициализирован")
         return self._client
+
+
+def _error_text(exc: Exception) -> str:
+    """Текст ошибки. У части таймаутов пула str(exc) пустой."""
+    text = str(exc).strip()
+    return text or exc.__class__.__name__
 
 
 def _parse_content_length(value: str | None) -> int | None:

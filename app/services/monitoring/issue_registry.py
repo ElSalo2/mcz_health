@@ -89,6 +89,9 @@ class IssueRegistry:
 
         for fingerprint, active_error in active_map.items():
             if fingerprint not in current_map:
+                if (active_error.context_json or {}).get("message_key") == "SITE_UNAVAILABLE":
+                    unchanged_count += 1
+                    continue
                 await self._error_repository.resolve_error(
                     fingerprint,
                     context={"resolved_from": feed_type.value},

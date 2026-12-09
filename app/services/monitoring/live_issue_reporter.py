@@ -45,12 +45,12 @@ class LiveIssueReporter:
 
         async with UnitOfWork(self._session_factory) as uow:
             registry = IssueRegistry(uow.errors)
-            result = await registry.update(issue.feed_type, [issue])
+            is_new = await registry.open_if_new(issue)
 
-        if not result.new_issues:
+        if not is_new:
             return
 
-        await self._notification_service.notify_new_issues(result.new_issues)
+        await self._notification_service.notify_new_issues([issue])
         logger.info(
             "Немедленный алерт: %s (%s)",
             issue.message_key,

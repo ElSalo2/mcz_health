@@ -73,6 +73,7 @@ class SiteAvailabilityProbe:
             with suppress(asyncio.CancelledError):
                 await self._task
             self._task = None
+        await self._http_client.stop()
         logger.info("Быстрый сторож сайта остановлен")
 
     async def _run_loop(self) -> None:
